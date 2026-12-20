@@ -1,6 +1,7 @@
 from .config import ET, dump, et_day, instant, season, shift, stamp
 from .db import games, lock, one, put, rows
 from .fetch.sync import sync
+from .operations import execution, publish
 from .pipeline import postgame, pregame
 from .report import render
 
@@ -58,7 +59,14 @@ def tick(db):
     for day in due["postgame"]:
         calibrated = postgame(db, day)
         with db:
-            put(db, "tasks", stamp(), day=day, kind="postgame", detail=dump(dict(calibrated=calibrated)))
+            put(
+                db,
+                "tasks",
+                stamp(),
+                day=day,
+                kind="postgame",
+                detail=dump(dict(calibrated=calibrated, **execution())),
+            )
     for kind in ("main", "refresh"):
         if due[kind]:
             n = pregame(db, today, kind, due[kind])
@@ -69,8 +77,9 @@ def tick(db):
                     stamp(),
                     day=today,
                     kind=kind,
-                    detail=dump(dict(ids=due[kind], completed=n)),
+                    detail=dump(dict(ids=due[kind], completed=n, **execution())),
                 )
+    publish(db, today, "reports")
     render(db, today)
     print(dump(due))
     return due

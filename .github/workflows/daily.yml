@@ -18,6 +18,7 @@ jobs:
     timeout-minutes: 120
     permissions:
       contents: write
+      actions: read
       pages: read
     env:
       GH_TOKEN: ${{ github.token }}
