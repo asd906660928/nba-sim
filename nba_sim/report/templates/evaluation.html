@@ -1,0 +1,22 @@
+{% macro show(m,label) %}
+<section class="panel"><h2>{{label}}　<span>n={{m.n}}</span></h2>
+{% if m.n %}<p>胜负命中率　{{m.accuracy|hit}}</p>
+<div class="metrics">{% for k,v in [('Brier',m.brier|num(4)),('对数损失',m.logloss|num(4)),('模拟分差标准差',m.sim_sd|num(2)),('实际分差标准差',m.actual_sd|num(2))] %}<div><small>{{k}}</small><b>{{v}}</b></div>{% endfor %}</div>
+{% if m.minutes.n %}<p>上场时间 MAE　{{m.minutes.mae|num(2)}} 分钟（n={{m.minutes.n}} 人场）　{{'达到 5 分钟目标' if m.minutes.mae<=5 else '尚未达到 5 分钟目标'}}</p>{% endif %}
+<div class="scroll"><table><thead><tr><th>误差</th><th>来源</th><th>样本数</th><th>MAE</th><th>RMSE</th></tr></thead><tbody>{% for k,title in [('margin','分差'),('total','总分')] %}{% for key,source in [('model','纯模型'),('opening','初盘'),('close','收盘')] if key in m.errors[k] %}{% set r=m.errors[k][key] %}<tr><td>{{title}}</td><td>{{source}}</td><td>{{r.n}}</td><td>{{r.mae|num(2)}}</td><td>{{r.rmse|num(2)}}</td></tr>{% endfor %}{% endfor %}</tbody></table></div>
+{% for k,title in [('margin','分差'),('total','总分')] if 'paired' in m.errors[k] %}{% set r=m.errors[k].paired %}<p>{{title}} MAE 配对差 {{r.diff|num(2)}}（模型减收盘，n={{r.n}}，双侧 p={{r.p|num(4)}}）</p>{% endfor %}
+<h3>主胜概率可靠性曲线</h3>
+<div class="grid"><div class="plot"><svg viewBox="0 0 320 250" role="img" aria-label="横轴为预测胜率，纵轴为实际胜率，虚线为理想校准">
+<path d="M34 12V215H300 M34 115H300 M167 12V215" stroke="currentColor" opacity=".25" fill="none"/><path d="M34 215L300 12" stroke="currentColor" stroke-dasharray="6 4" fill="none"/>
+<polyline points="{% for b in m.bins if b.mean!=none %}{{34+b.mean*266}},{{215-b.observed.rate*203}} {% endfor %}" fill="none" stroke="#ff7547" stroke-width="2"/>
+{% for b in m.bins if b.mean!=none %}<circle cx="{{34+b.mean*266}}" cy="{{215-b.observed.rate*203}}" r="4" fill="#ff7547"><title>{{b.observed|hit}}</title></circle>{% endfor %}
+<g fill="currentColor" font-size="10"><text x="10" y="16">1.0</text><text x="10" y="118">0.5</text><text x="15" y="218">0</text><text x="164" y="231">0.5</text><text x="291" y="231">1.0</text><text x="120" y="247">预测主胜概率</text></g></svg></div>
+<div class="scroll bins">{% for b in m.bins %}<p>{{b.bin*10}}–{{(b.bin+1)*10}}%　{{b.observed|hit}}</p>{% endfor %}</div></div>
+<details><summary>盘口走势与 CLV 方向</summary>{% for k,v in m.markets.items() %}<p>{{k}}　{{v|hit}}</p>{% else %}<p>暂无可核对快照。</p>{% endfor %}</details>
+{% else %}<p>尚无赛果与已锁定预测配对。</p>{% endif %}</section>{% endmacro %}
+{% if backtest %}<p>{{backtest.start}} 至 {{backtest.end}}　预热 {{backtest.warm}} 场，跳过 {{backtest.skipped|length}} 场。赛后补抓的盘口仅用于对照。</p>{{show(backtest.metrics,'赛季滚动前推')}}{% endif %}
+{{show(metrics,'线上累计 · 开赛前最后预测')}}
+<div class="grid">{% for k,title in [('main','主预测'),('refresh','临场刷新')] %}<section class="panel"><h2>{{title}}对照</h2><p>{{types[k].accuracy|hit if types[k].n else '暂无锁定完赛样本'}}</p></section>{% endfor %}</div>
+<section class="panel"><h2>线上校准与融合权重</h2><p>分差 {{params.w_margin|num(3)}}　总分 {{params.w_total|num(3)}}　温度 {{params.temperature|num(3)}}</p>
+{% for r in runs %}<details><summary>{{r.day}}　{{r.n}} 场　Brier {{r.metrics.brier|num(4)}}</summary><p>{{r.metrics.accuracy|hit}}</p>{% for key,v in r.changes.items() %}<p>{{key}}　{{v.before|num(4)}} → {{v.after|num(4)}}</p>{% endfor %}</details>{% else %}尚无赛后校准。{% endfor %}</section>
+{% if backtest %}<details class="panel"><summary>逐日样本外指标与回测参数</summary>{% for r in backtest.days|reverse %}<details><summary>{{r.day}}　{{r.n}} 场　Brier {{r.brier|num(4)}}</summary><p>{{r.accuracy|hit}}</p>{% for k,v in r.changes.items() %}<p>{{k}}　{{v.before|num(4)}} → {{v.after|num(4)}}</p>{% endfor %}</details>{% endfor %}</details>{% endif %}

@@ -1,0 +1,13 @@
+<section class="panel">
+<div class="row"><input type="search" id="search" aria-label="搜索" placeholder="输入姓名或球队代码"><small>点击列名排序</small></div>
+<div class="scroll tall"><table class="sort"><thead><tr>
+{% if page=='players' %}{% set keys=['球员','球队','评分','位置','样本场次','使用率','罚球率','篮下','禁区','中距','底角','弧顶','进攻影响','防守影响'] %}
+{% elif page=='teams' %}{% set keys=['球队','主教练','样本场次','节奏','转换率','制造失误','犯规率','轮换人数','首发分钟','末节犯规秒','垃圾时间分差','统计归属'] %}
+{% else %}{% set keys=['裁判','犯规系数','罚球系数','节奏系数','主场偏差系数'] %}{% endif %}
+{% for k in keys %}<th><button>{{k}}</button></th>{% endfor %}</tr></thead><tbody>
+{% if page=='players' %}{% for p in players %}<tr><td>{{p.name}}</td><td>{{p.team}}</td><td class="rating">{{p.rating}}</td><td>{{p.pos}}</td><td>{{p.games}}</td><td>{{p.usage|pct}}</td><td>{{p.ftr|pct}}</td>{% for z in p.zone %}<td>{{z|pct}}</td>{% endfor %}<td>{{p.off|num(3)}}</td><td>{{p.defense|num(3)}}</td></tr>{% endfor %}
+{% elif page=='teams' %}{% for tm,s in features.teams|dictsort %}{% set c=features.coaches[tm] %}<tr><td>{{tm}}</td><td>{{c.name or '未核实'}}</td><td>{{s.games}}</td><td>{{s.pace|num}}</td><td>{{s.transition|pct}}</td><td>{{s.forced|pct}}</td><td>{{s.pf|pct}}</td><td>{{c.depth|num}}</td><td>{{c.starter_minutes|num}}</td><td>{{c.foul|num}}</td><td>{{c.garbage|num if c.garbage!=99 else '—'}}</td><td>{{'球队历史' if c.source.startswith('team/') else '教练任期'}}</td></tr>{% endfor %}
+{% else %}{% for name,r in features.refs|dictsort %}<tr><td>{{name}}</td>{% for k in ['pf','fta','pace','bias'] %}<td>{{r[k]|num(3)}}</td>{% endfor %}</tr>{% endfor %}{% endif %}
+</tbody></table></div>
+<p>{% if page=='players' %}评分仅用于展示。五个投篮区域为收缩后的命中概率，罚球率为罚球次数与投篮次数之比。{% elif page=='teams' %}历史教练身份无法确认时，按球队汇总并标明。{% else %}系数 1 表示联盟均值。名单未公布时以 1 代入。{% endif %}</p>
+</section>

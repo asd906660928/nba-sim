@@ -1,0 +1,6 @@
+{% macro table(items) %}<div class="scroll"><table><thead><tr><th>日期</th><th>比赛</th><th>类别</th><th>方向</th><th>盘口</th><th>赔率</th><th>美元</th><th>状态</th><th>净额</th></tr></thead><tbody>
+{% for r in items %}<tr><td>{{r.day}}</td><td>{{r.game}}</td><td>{{{'spread':'让分','total':'总分','ml':'独赢'}[r.market]}}</td><td>{{{'over':'大','under':'小'}.get(r.pick,r.pick)}}</td><td>{{r.line|num if r.market!='ml' else '—'}}</td><td>{{r.odds}}</td><td>{{r.stake}}</td><td>{{{'push':'走盘','win':'命中','loss':'未中'}.get(r.outcome,'未结算')}}</td><td>{{r.net|num(2)}}</td></tr>{% endfor %}</tbody></table></div>{% endmacro %}
+<section class="panel"><h2>模型模拟账本</h2><p>每项为固定的虚拟 5 美元，仅用于评估。下表只列已结算的方向。</p>
+{% for k,v in groups.items() %}<h3>{{k}}　净额 {{v.net|num(2)}} 美元</h3><p>{{v.hit|hit}}</p>{% endfor %}
+{{table(paper|selectattr('outcome')|list)}}</section>
+{% if private %}<section class="panel"><h2>个人账本</h2><p>累计净额 {{personal.net|num(2)}} 美元（n={{personal.n}}）</p>{% for month,value in personal.months.items() %}<p>{{month}}　{{value|num(2)}} 美元</p>{% endfor %}{{table(user)}}</section>{% endif %}

@@ -31,6 +31,9 @@ def main():
     add.add_argument("--line",type=float)
     add.add_argument("--odds",type=float,required=True)
     add.add_argument("--stake",type=int,choices=[5,10],required=True)
+    rep=sub.add_parser("report")
+    rep.add_argument("--date",required=True)
+    rep.add_argument("--private",action="store_true")
     # Commands
     a=p.parse_args()
     db=connect(a.db)
@@ -70,6 +73,9 @@ def main():
             for r in ledger.entries(db,True):print(r)
         elif a.operation=="remove":ledger.remove(db,a.id)
         else:print(ledger.add(db,a.date,a.game,a.market,a.pick,a.line,a.odds,a.stake))
+    elif a.cmd=="report":
+        from .report import render
+        print(render(db,a.date,a.private))
     # Dispatch
     db.commit()
     db.close()
