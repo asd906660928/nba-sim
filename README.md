@@ -2,7 +2,7 @@
 
 基于 Python 3.11、SQLite 和 Numba 的回合级篮球模拟系统。用美东赛前可获得的数据预测比赛，在赛后锁定记录上评估和校准。无需个人电脑在线。
 
-[比赛看板](https://asd906660928.github.io/nba-sim/) · [方法说明](METHOD.md) · [滚动回测](reports/backtest.md) · [开发记录](CHANGELOG.md) · [运行状态](https://github.com/asd906660928/nba-sim/actions/workflows/daily.yml) · [公开数据库](https://github.com/asd906660928/nba-sim/releases/tag/nba-state)
+[比赛看板](https://asd906660928.github.io/nba-sim/) · [方法说明](METHOD.md) · [滚动回测](reports/backtest.md) · [交付核验](reports/validation.md) · [开发记录](CHANGELOG.md) · [运行状态](https://github.com/asd906660928/nba-sim/actions/workflows/daily.yml) · [公开数据库](https://github.com/asd906660928/nba-sim/releases/tag/nba-state)
 
 ## 从现有数据开始
 
