@@ -49,7 +49,8 @@ def update(params,samples,day):
                 return (s["hp" if side=="home" else "ap"]-s["model"][side])/max(1,s["model"]["stats"]["poss"])
             p["residuals"][team]=[float(np.clip((1-alpha)*value+alpha*err(side),-.25,.25)) for value,side in zip(old,[own,other])]
     p["temperature"]=temperature(samples[-p["temperature_window"]:])
-    # Market update
+    from .market import learn
+    learn(samples,p)
     p["alerts"]=[]
     for k in ("temperature","w_margin","w_total",*p["offsets"]):
         lo,hi=REGISTRY[k][1:] if k in REGISTRY else (-.35,.35)

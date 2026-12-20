@@ -14,7 +14,16 @@ def forecast(db,g,f,version,run_type,params,at,n=5000,details=True):
             injuries={p["name"]:p["status"] for p in t["players"] if p["available"]<1},
             starters=[p["name"] for p in sorted(t["players"],key=lambda p:-(p["start"]*48+p["weight"])*p["available"])[:5]]) for t in match["sides"]])
     blend,line_id,open_id=None,None,None
-    # Anchor
+    from .market import snapshots,anchor,probabilities,movement
+    op,cur=snapshots(db,g,at)
+    other=snapshots(db,g,at,"NBA/%")
+    if not op:op,cur=other
+    previous=one(db,"SELECT pure FROM predictions WHERE game_id=? AND created_at<=? ORDER BY created_at DESC LIMIT 1",g["game_id"],at) if details else {}
+    context["movement"]=movement(op,cur,pure,other,json.loads(previous.get("pure","{}")))
+    context.update(opening=op,current=cur)
+    pure.update(opening=probabilities(draws,op),current=probabilities(draws,cur))
+    line_id,open_id=cur.get("id"),op.get("id")
+    blend=anchor(match,version,params,pure,op,cur,run_type,n,details)
     return dict(pure=dump(pure),blend=dump(blend) if blend else None,context=dump(context),line_id=line_id,open_id=open_id)
 
 def pregame(db,day,run_type="main",ids=None,now=None,n=5000):
@@ -48,7 +57,9 @@ def locked_samples(db,day,as_of,run_type=None):
         r["model"]=json.loads(r.pop("pure"))
         r["actual"]=json.loads(r.pop("stats"))
         r["offsets"]=json.loads(r.pop("params"))["offsets"]
-        # Market sample
+        from .market import comparison
+        r["opening"],r["close"]=comparison(db,r["game_id"])
+        r["current"]=json.loads(r.get("context") or "{}").get("current",{})
         out[r["game_id"]]=r
     return list(out.values())
 
