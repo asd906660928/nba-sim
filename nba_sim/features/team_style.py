@@ -58,7 +58,28 @@ def team_styles(h,league,as_of):
             freq=((att[:,0]+k*np.array(league["freq"]))/(att[:,0].sum()+k)).tolist(),
             allowed_freq=((opp[:,0]+k*np.array(league["freq"]))/(opp[:,0].sum()+k)).tolist(),
             allowed=((opp[:,1]+k*np.array(league["zone"]))/(opp[:,0]+k)).tolist(),last=last[tm])
-    league.update(pace=pace,pf=center[3],turnover=center[2],orb=center[6],home=float(coef[0]),travel=coef[1:].tolist(),
+    event=events(h,as_of)
+    league.update(event=event,pace=pace,pf=center[3],turnover=center[2],orb=center[6],home=float(coef[0]),travel=coef[1:].tolist(),
         pace_sd=float(a[:,0].std()),margin_sd=float(spread),corr=float(np.corrcoef(a[:,1:3].T)[0,1]) if len(a)>2 else 0.,
-        shared=float(np.sqrt(max(0,common))),independent=float(np.sqrt(max(0,(spread**2-13**2)/2))/pace))
+        shared=float(np.sqrt(max(0,common))),independent=float(np.sqrt(max(0,spread**2/2-pace*1.45))/pace))
     return out,league
+
+def events(h,as_of):
+    values=np.zeros((3,2,2))
+    for s in h.shots:
+        t=s["elapsed"]
+        for j,key in enumerate((s["transition_play"],t>2160,t%720>=712)):
+            values[j,int(key),0]+=1
+            values[j,int(key),1]+=s["made"]
+    diff=logit((values[:,:,1]+.5)/(values[:,:,0]+1))
+    coef=(diff[:,1]-diff[:,0])
+    stats=[s for g in h.games.values() for s in g["stats"].values()]
+    def total(k):return sum(x[k] for x in stats)
+    shots=sum("shooting" in f["kind"] for f in h.fouls)
+    pf=total("pf")
+    fta=total("fta")
+    return dict(nonshoot=(pf-shots)/max(1,total("poss")),shoot=2*shots/max(1,fta),
+        steal=total("stl")/max(1,total("tov")),block=total("blk")/max(1,total("fga")-total("fg")),
+        assist=total("ast")/max(1,total("fg")),fast=coef[0],fatigue=coef[1],heave=coef[2],
+        center=coef[0]*values[0,1,0]/max(1,len(h.shots))+coef[2]*2/max(1,total("poss")/len(stats)))
+

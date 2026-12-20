@@ -13,6 +13,8 @@ def build(db,as_of,archive=False,half_life=10):
     teams,league=team_styles(h,league,as_of)
     refs=officials(h,as_of)
     coaches=styles(h,as_of)
+    from ..engine.noise import fit
+    fit(league,as_of)
     # Extensions
     return dict(teams=teams,league=league,players=players,refs=refs,coaches=coaches,assignments=h.assignments,as_of=stamp(as_of))
 
