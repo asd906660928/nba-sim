@@ -43,4 +43,5 @@ CREATE TABLE IF NOT EXISTS paper_bets(
  game_id TEXT REFERENCES games,market TEXT,pick TEXT,line REAL,odds REAL,stake REAL,gap REAL,outcome TEXT,net REAL,fetched_at TEXT NOT NULL,PRIMARY KEY(game_id,market));
 CREATE TABLE IF NOT EXISTS sync_log(source TEXT,detail TEXT,fetched_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS tracking(team TEXT,stats TEXT,fetched_at TEXT NOT NULL,PRIMARY KEY(team,fetched_at));
-PRAGMA user_version=1;
+CREATE TABLE IF NOT EXISTS tasks(day TEXT,kind TEXT,detail TEXT,fetched_at TEXT NOT NULL,PRIMARY KEY(day,kind,fetched_at));
+PRAGMA user_version=2;

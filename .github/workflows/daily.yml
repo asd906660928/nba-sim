@@ -1,0 +1,99 @@
+name: NBA daily
+on:
+  schedule:
+    - cron: '0,30 0-5,13-23 * * *'
+  workflow_dispatch:
+    inputs:
+      backtest:
+        description: '额外重跑赛季前推回测'
+        type: boolean
+        default: false
+concurrency:
+  group: nba-production
+  cancel-in-progress: false
+permissions: {}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+      pages: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Run all tests
+        run: python -m pytest -q
+      - name: Restore validated public state
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p data
+          if gh release list --limit 100 --json tagName --jq '.[].tagName' > data/releases.txt; then
+            if grep -qx nba-state data/releases.txt; then
+              gh release download nba-state --pattern 'nba.db.gz' --dir data
+              python -m nba_sim.state restore
+            else
+              touch data/initial
+            fi
+          else
+            exit 1
+          fi
+      - name: Sync results and run ET schedule
+        run: python -m nba_sim daily
+      - name: Rebuild walk-forward report
+        if: inputs.backtest || hashFiles('data/initial') != ''
+        run: |
+          python -m nba_sim backtest --start "$(python -c 'from nba_sim.config import *; print(season(et_day()))')" --end "$(TZ=America/New_York date -d yesterday +%F)"
+          python -m nba_sim report --date "$(TZ=America/New_York date +%F)"
+      - name: Package public database
+        run: python -m nba_sim.state pack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-nba-db
+          path: data/nba.db.gz
+          retention-days: 3
+      - name: Publish database and reports
+        run: |
+          set -euo pipefail
+          if test -f data/initial; then
+            gh release create nba-state data/nba.db.gz --title "NBA 公开数据快照" --notes "仅含比赛数据、模型和模拟账本。"
+          else
+            gh release upload nba-state data/nba.db.gz --clobber
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- reports
+          if ! git diff --cached --quiet; then
+            git commit -m "更新美东日报与评估 [skip ci]"
+            git push origin HEAD:main || (git pull --rebase origin main && git push origin HEAD:main)
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+  deploy:
+    needs: run
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

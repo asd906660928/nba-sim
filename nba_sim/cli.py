@@ -34,6 +34,7 @@ def main():
     rep=sub.add_parser("report")
     rep.add_argument("--date",required=True)
     rep.add_argument("--private",action="store_true")
+    sub.add_parser("daily")
     # Commands
     a=p.parse_args()
     db=connect(a.db)
@@ -76,6 +77,9 @@ def main():
     elif a.cmd=="report":
         from .report import render
         print(render(db,a.date,a.private))
+    elif a.cmd=="daily":
+        from .daily import tick
+        tick(db)
     # Dispatch
     db.commit()
     db.close()
