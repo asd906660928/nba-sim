@@ -28,8 +28,23 @@ def initial():
 def revision():
     try:
         return subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL
-        ).strip()
+            [
+                "git",
+                "log",
+                "-1",
+                "--format=%H",
+                "--",
+                "nba_sim/engine",
+                "nba_sim/features",
+                "nba_sim/parameters.py",
+                "nba_sim/pipeline.py",
+                "nba_sim/calibrate.py",
+                "nba_sim/market.py",
+                "requirements.txt",
+            ],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip() or os.getenv("GITHUB_SHA", "unversioned")
     except (OSError, subprocess.CalledProcessError):
         return os.getenv("GITHUB_SHA", "unversioned")
 

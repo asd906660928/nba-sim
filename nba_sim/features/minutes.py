@@ -25,6 +25,24 @@ def vector(past, pid, today):
                 (minutes[-w:] > 0).mean(),
             ]
         )
+    # Distinguish an absence from a short stint, a long layoff, or a bench DNP.
+    appearances = np.flatnonzero(minutes > 0)
+    days_since = len(past) - 1 - appearances[-1] if len(appearances) else len(past)
+    out.extend(
+        [
+            days_since,
+            (minutes[-5:] == 0).sum(),
+            minutes[-3:].max(),
+            minutes[-10:].max(),
+            played[-1] - played[-2] if len(played) >= 2 else 0.0,
+            played[-1] - played[-5:].mean() if len(played) else 0.0,
+            sum(p.get("pf", 0) for p in ps[-2:] if p),
+            sum(p.get("pts", 0) for p in ps[-3:] if p),
+            int(bool(len(starts) > 1 and starts[-1] != starts[-2])),
+            int(shift(today, -2) == past[-1][0]),
+            np.mean([len(team) for _, team in past[-3:]]),
+        ]
+    )
     out.extend(
         [
             minutes.mean(),

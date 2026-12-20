@@ -70,7 +70,10 @@ def lineup(p, box, minutes, active, prev, elapsed, margin, garbage):
     for j in range(m):
         if not active[j]:
             continue
-        demand = minutes[j] * min(1.0, (elapsed + 4.0) / 48.0) - box[j, REG]
+        # Track the cumulative target at the next change, keeping late deficits feasible.
+        demand = minutes[j] * min(1.0, (elapsed + 2.0) / 48.0) - box[j, REG]
+        if elapsed < 48 and minutes[j] - box[j, REG] >= 48 - elapsed:
+            demand += 48.0
         if elapsed >= 48:
             demand = minutes[j] / 6
         if elapsed == 0:
@@ -163,7 +166,13 @@ def game(seed, players, teams, noise, adjust, stats, periods, log):
             db = stats[d]
             lead = score[s] - score[d]
             block = int(trip * step / 2)
-            if block != prev_block:
+            foul_out = False
+            for team_idx in range(2):
+                for slot in range(5):
+                    idx = five[team_idx, slot]
+                    if idx >= 0 and stats[team_idx, idx, FOUL] >= 6:
+                        foul_out = True
+            if block != prev_block or foul_out:
                 for side in range(2):
                     five[side] = lineup(
                         players[side],

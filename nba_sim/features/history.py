@@ -69,11 +69,19 @@ def history(db, as_of, archive=False):
             at,
         )
     }
+    # ESPN sometimes revises box scores without revising its play log.
+    # Do not allocate unattributed corrections to a particular lineup.
+    stints = facts("stints")
+    totals = defaultdict(lambda: [0, 0])
+    for s in stints:
+        totals[s["game_id"]][0] += s["hp"]
+        totals[s["game_id"]][1] += s["ap"]
+    valid = {gid for gid, g in games.items() if totals[gid] == [g["hp"], g["ap"]]}
     return History(
         games,
         players,
         facts("shots", "game_id,pid,team,zone,made,transition_play,elapsed"),
-        facts("stints"),
+        [s for s in stints if s["game_id"] in valid],
         facts("fouls", "game_id,team,remaining,deficit,kind"),
         refs,
         latest("rosters"),
