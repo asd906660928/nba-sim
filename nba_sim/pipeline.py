@@ -43,6 +43,8 @@ def pregame(db,day,run_type="main",ids=None,now=None,n=5000):
         if created>=g["tip_utc"]:continue
         with db:
             count+=put(db,"predictions",created,game_id=g["game_id"],model_version=version,run_type=run_type,created_at=created,**prediction).rowcount
+            from .ledger import paper
+            paper(db,g,json.loads(prediction["pure"]),json.loads(prediction["context"])["current"],created)
     return count
 
 def locked_samples(db,day,as_of,run_type=None):
@@ -67,7 +69,8 @@ def postgame(db,day,now=None):
     at=stamp(now)
     with db:
         lock(db,at)
-        # Settlement
+        from .ledger import settle
+        settle(db)
         if one(db,"SELECT day FROM calibration_runs WHERE day=?",day):return False
         scheduled=[g for g in games(db,day) if g["status"]!="deferred"]
         if not scheduled or any(g["status"]!="final" or not one(db,"select 1 from results where game_id=? and fetched_at<=?",g["game_id"],at) for g in scheduled):return False

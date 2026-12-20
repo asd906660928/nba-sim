@@ -20,6 +20,17 @@ def main():
     b=sub.add_parser("backtest")
     b.add_argument("--start",required=True)
     b.add_argument("--end",required=True)
+    b=sub.add_parser("bet").add_subparsers(dest="operation",required=True)
+    b.add_parser("list")
+    b.add_parser("remove").add_argument("--id",type=int,required=True)
+    add=b.add_parser("add")
+    add.add_argument("--date",required=True)
+    add.add_argument("--game",required=True)
+    add.add_argument("--market",choices=["ml","spread","total"],required=True)
+    add.add_argument("--pick",required=True)
+    add.add_argument("--line",type=float)
+    add.add_argument("--odds",type=float,required=True)
+    add.add_argument("--stake",type=int,choices=[5,10],required=True)
     # Commands
     a=p.parse_args()
     db=connect(a.db)
@@ -52,6 +63,13 @@ def main():
     elif a.cmd=="backtest":
         from .backtest import walk
         print(walk(db,a.start,a.end)["metrics"]["n"])
+    elif a.cmd=="bet":
+        from . import ledger
+        if a.operation=="list":
+            ledger.settle(db)
+            for r in ledger.entries(db,True):print(r)
+        elif a.operation=="remove":ledger.remove(db,a.id)
+        else:print(ledger.add(db,a.date,a.game,a.market,a.pick,a.line,a.odds,a.stake))
     # Dispatch
     db.commit()
     db.close()
