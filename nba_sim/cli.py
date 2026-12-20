@@ -17,6 +17,9 @@ def main():
         if name=="pregame":task.add_argument("--run-type",choices=["main","refresh"],default="main")
     s=sub.add_parser("simulate")
     s.add_argument("--game",required=True)
+    b=sub.add_parser("backtest")
+    b.add_argument("--start",required=True)
+    b.add_argument("--end",required=True)
     # Commands
     a=p.parse_args()
     db=connect(a.db)
@@ -46,6 +49,9 @@ def main():
             params=current(db,at)
             m=matchup(build(db,at),g,at)
             print(json.dumps(simulate(m,register(db,params,at,"单场模拟"),"main",params)[0],ensure_ascii=False,indent=2))
+    elif a.cmd=="backtest":
+        from .backtest import walk
+        print(walk(db,a.start,a.end)["metrics"]["n"])
     # Dispatch
     db.commit()
     db.close()

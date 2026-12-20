@@ -75,7 +75,10 @@ def postgame(db,day,now=None):
         daily=[r for r in samples if r["day"]==day]
         if not daily:return False
         params,changes=update(current(db,at),samples,day)
-        metrics={"n":len(daily)}
+        from .evaluate import evaluate
+        from .backtest import minute_errors
+        for row in daily:row["minute_errors"]=minute_errors(db,row["game_id"],row["model"])
+        metrics=evaluate(daily)
         version=register(db,params,at,"已锁定赛前预测的逐日校准",day)
         put(db,"calibration_runs",at,day=day,n=len(daily),metrics=dump(metrics),changes=dump(changes),version=version)
         return True
