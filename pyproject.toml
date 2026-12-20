@@ -1,0 +1,18 @@
+[project]
+name="nba-sim"
+version="1.0.0"
+requires-python=">=3.11,<3.12"
+dynamic=["dependencies"]
+[project.scripts]
+nba-sim = "nba_sim.cli:main"
+[tool.setuptools.dynamic]
+dependencies = {file = ["requirements.txt"]}
+[tool.setuptools.packages.find]
+include = ["nba_sim*"]
+[tool.setuptools.package-data]
+nba_sim = ["schema.sql","report/templates/*"]
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+[tool.ruff]
+line-length=105
