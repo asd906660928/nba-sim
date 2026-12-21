@@ -9,9 +9,9 @@
 <div class="grid">
 <section class="panel"><h2>比分分布</h2><div class="scroll"><table><thead><tr><th>分位数</th>{% for i in ['5','25','50','75','95'] %}<th>P{{i}}</th>{% endfor %}</tr></thead>
 <tbody>{% for k,label in [('away',g.away),('home',g.home),('margin','主分差'),('total','总分')] %}<tr><td>{{label}}</td>{% for i in ['5','25','50','75','95'] %}<td>{{m.quantiles[k][i]|num}}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></section>
-<section class="panel"><h2>盘口对照</h2><div class="scroll"><table><thead><tr><th>快照</th><th>主让分</th><th>主赢盘</th><th>总分</th><th>大分</th></tr></thead>
-<tbody>{% for k,label in [('opening','初盘'),('current','当前')] %}<tr><td>{{label}}</td><td>{{g.context[k].get('spread')|num}}</td><td>{{m[k].get('cover')|pct}}</td><td>{{g.context[k].get('total')|num}}</td><td>{{m[k].get('over')|pct}}</td></tr>{% endfor %}</tbody></table></div>
-<p>负数为主队让分，走盘计半。{{g.context.current.get('source','暂缺盘口')}}</p>
+<section class="panel"><h2>盘口击穿概率</h2><div class="scroll"><table><thead><tr><th>快照</th><th>主队盘口</th><th>主穿 / 客穿</th><th>总分线</th><th>大 / 小</th></tr></thead>
+<tbody>{% for k,label in [('opening','初盘'),('current','预测时')] %}<tr><td>{{label}}</td><td>{{g.context[k].get('spread')|signed}}</td><td>{{m[k].get('cover')|pair_pct if g.context[k].get('spread') is not none else '—'}}</td><td>{{g.context[k].get('total')|num}}</td><td>{{m[k].get('over')|pair_pct if g.context[k].get('total') is not none else '—'}}</td></tr>{% endfor %}</tbody></table></div>
+<p>主穿 / 客穿依次为 {{g.home}} / {{g.away}} 赢盘概率。负数为主队让分，正数为主队受让。走盘各计一半。{{g.context.current.get('source','暂缺盘口')}}</p>
 {% if m.get('target') %}<p>融合目标为主队分差 {{m.target[0]|num}}、总分 {{m.target[1]|num}}。共检验 {{m.trace|length}} 轮。</p>{% endif %}</section></div>
 <section class="panel"><div class="row"><h2>分节比分</h2><span>代表场次</span></div>
 <div class="scroll"><table><thead><tr><th>球队</th>{% for period in m.replay.quarters %}<th>{{'第 '+loop.index|string+' 节' if loop.index<=4 else '加时 '+(loop.index-4)|string}}</th>{% endfor %}<th>全场</th></tr></thead>
@@ -28,7 +28,7 @@
 <div class="row actions"><div class="switch"><button data-view="pure" aria-pressed="true">纯模型</button><button data-view="blend" aria-pressed="false" {% if not g.blend or not g.blend.converged %}disabled{% endif %}>盘口融合</button></div>
 <span>模型 {{g.model_version[:8]}}{% if not g.blend %}　缺初盘{% elif not g.blend.converged %}　未收敛{% endif %}</span></div>
 {% for k in ['pure','blend'] %}{% if g[k] and (k=='pure' or g[k].converged) %}<div data-model="{{k}}" {% if k=='blend' %}hidden{% endif %}>{{score(g[k],g)}}</div>{% endif %}{% endfor %}
-<section class="panel"><h2>走势与上次预测变化</h2><div class="scroll"><table><thead><tr><th>指标</th><th>初盘</th><th>当前</th><th>变化</th><th>双源方向</th><th>与模型</th><th>模型变化</th></tr></thead><tbody>
+<section class="panel"><h2>走势与上次预测变化</h2><div class="scroll"><table><thead><tr><th>指标</th><th>初盘</th><th>预测时</th><th>变化</th><th>双源方向</th><th>与模型</th><th>模型变化</th></tr></thead><tbody>
 {% for k,title in [('spread','主队让分'),('total','总分'),('win','去水主胜率')] %}{% set r=g.context.movement[k] %}<tr><td>{{title}}</td>{% for v in [r.open,r.current,r.change] %}<td>{{v|pct if k=='win' else v|num}}</td>{% endfor %}<td>{{r.source}}</td><td>{{r.model}}</td><td>{{r.revision|pct if k=='win' else r.revision|num}}</td></tr>{% endfor %}</tbody></table></div>
 <p>模型变化按主队分差、总分、主胜率统计。包含名单变动及模拟波动，未作单因素归因。</p></section>
 <section class="panel"><h2>阵容与关键因素</h2><p>裁判组　{{g.context.officials|join(' / ') or '未公布，采用联盟均值'}}　罚球系数 {{g.context.crew.fta|num(3)}}</p>
