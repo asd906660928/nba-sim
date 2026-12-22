@@ -81,5 +81,8 @@ def tick(db):
                 )
     publish(db, today, "reports")
     render(db, today)
+    from .dispatch import publish as publish_briefings
+
+    publish_briefings(db, today)
     print(dump(due))
     return due

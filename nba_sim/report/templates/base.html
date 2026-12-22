@@ -6,7 +6,7 @@
 <nav class="wrap">{% for k,v in nav.items() %}<a href="{{k}}.html" {% if k==page %}aria-current="page"{% endif %}>{{v}}</a>{% endfor %}</nav></header>
 <main class="wrap">
 <div class="row title"><div><div class="eyebrow">NBA　/　{{day}}　美东时间</div><h1>{{nav[page]}}</h1></div>
-{% if page=='index' %}<a class="link" href="daily.md" download>下载中文日报 ↓</a>{% elif page=='calibration' and backtest %}<a class="link" href="backtest.md" download>完整回测 ↓</a>{% endif %}</div>
+{% if page=='index' %}<div class="row"><a class="link" href="https://github.com/asd906660928/nba-sim/tree/main/reports/push">定时报告 · 模拟与复盘 ↗</a><a class="link" href="daily.md" download>下载中文日报 ↓</a></div>{% elif page=='calibration' and backtest %}<a class="link" href="backtest.md" download>完整回测 ↓</a>{% endif %}</div>
 {% for alert in params.alerts %}<p class="warning">{{alert}}</p>{% endfor %}
 {% if page=='index' %}{% include 'games.html' %}
 {% elif page=='calibration' %}{% include 'evaluation.html' %}

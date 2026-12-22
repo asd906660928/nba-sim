@@ -1,7 +1,7 @@
 name: NBA daily
 on:
   schedule:
-    - cron: '0,30 0-5,13-23 * * *'
+    - cron: '0,30 0-7,12-23 * * *'
   workflow_dispatch:
     inputs:
       backtest:
