@@ -90,6 +90,23 @@ def probabilities(draws, line):
     return p
 
 
+def line_grid(draws, opening, current, radius=15):
+    """Price half-point and integer lines on the exact same simulated scores."""
+    result = {}
+    for key, stat in (("spread", "cover"), ("total", "over")):
+        prices = [q[key] for q in (opening, current) if q.get(key) is not None]
+        if not prices or not all(np.isfinite(x) for x in prices):
+            continue
+        center = prices[-1]
+        levels = {round(center * 2) + i for i in range(-2 * radius, 2 * radius + 1)}
+        levels.update(round(x * 2) for x in prices)
+        result[key] = {
+            f"{i / 2:.1f}": round(100 * probabilities(draws, {key: i / 2})[stat], 4)
+            for i in sorted(levels)
+        }
+    return result
+
+
 def movement(opening, current, model, other, previous):
     def diff(x, y):
         return None if x is None or y is None else y - x
@@ -158,6 +175,8 @@ def anchor(match, version, params, pure, opening, current, run_type, n=5000, det
                 jac = 2 * a2 * p2 * (1 - p2) + 3 * s[5] * p3 * (1 - p3)
                 delta[i] += error[i] / max(1, jac)
     out = summary(match, pack, raw, seed, delta, params["temperature"], details)
+    if details:
+        out["line_grid"] = line_grid(raw[0], opening, current)
     out.update(
         converged=True,
         target=target.tolist(),

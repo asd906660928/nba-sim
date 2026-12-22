@@ -1,5 +1,6 @@
 """Public, dated reports. Previews never write to the official prediction database."""
 
+import json
 import sqlite3
 from contextlib import closing
 from datetime import datetime
@@ -330,6 +331,41 @@ def index(out):
     (out / "README.md").write_text("\n".join(lines + ["", FOOTER, ""]), encoding="utf8")
 
 
+def archive_grid(out, day, gs, suffix="lines"):
+    """Keep the price table paired with its own pregame snapshot."""
+    games = {}
+    for g in gs:
+        b = model(g, "blend")
+        if not b.get("line_grid") or g["created_at"] >= g["tip_utc"]:
+            continue
+        q = g["context"]["current"]
+        games[g["game_id"]] = {
+            "home": g["home"],
+            "away": g["away"],
+            "tip_utc": g["tip_utc"],
+            "source": q.get("source"),
+            "captured_at": q.get("fetched_at"),
+            "created_at": g["created_at"],
+            "stage": snapshot_label(g),
+            "n": b["n"],
+            "opening": {k: g["context"]["opening"].get(k) for k in ("spread", "total")},
+            "snapshot": {k: q.get(k) for k in ("spread", "total")},
+            **b["line_grid"],
+        }
+    if games:
+        data = {
+            "day": day,
+            "units": "percent",
+            "spread": "home_cover",
+            "total": "over",
+            "push_credit": 0.5,
+            "games": games,
+        }
+        (out / f"{day}-{suffix}.json").write_text(
+            json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2) + "\n", encoding="utf8"
+        )
+
+
 def publish(db, day, root="reports/push"):
     out = Path(root)
     out.mkdir(parents=True, exist_ok=True)
@@ -342,7 +378,9 @@ def publish(db, day, root="reports/push"):
         if stamp() >= freeze_time(day):
             text = text.replace("\n\n", "\n\n零点后补发，时间以各场采集记录为准。\n\n", 1)
         sim.write_text(text, encoding="utf8")
+        archive_grid(out, day, current)
     (out / f"{day}-live.md").write_text(report(db, day, "live", current), encoding="utf8")
+    archive_grid(out, day, current, "live-lines")
     for d in [shift(day, -1), day]:
         recorded = fixtures(db, d)
         if d != day or any(g["status"] == "final" for g in recorded):
